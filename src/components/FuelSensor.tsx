@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { sharedAssetLoader } from '../utils/sharedAssetLoader';
+import { useTransformStore } from '../stores/transformStore';
 
 interface FuelSensorProps {
   scene: THREE.Scene;
@@ -33,10 +34,10 @@ interface FuelSensorProps {
 export const FuelSensor = ({ 
   scene, 
   truckGroup, 
-  position = [3.1, 0.6, -5],
-  rotation = [0, 0, 0],
-  scale = 1,
-  probeLength = 1.3,
+  position: propPosition,
+  rotation: propRotation,
+  scale: propScale,
+  probeLength: propProbeLength,
   onComponentsCreated 
 }: FuelSensorProps) => {
   const tankGroupRef = useRef<THREE.Group | null>(null);
@@ -44,6 +45,15 @@ export const FuelSensor = ({
   const probeTubeRef = useRef<THREE.Mesh | null>(null);
   const cageGroupRef = useRef<THREE.Group | null>(null);
   const loadedRef = useRef(false); // Prevent double-loading in React Strict Mode
+  
+  // Get transforms from store
+  const config = useTransformStore((state) => state.transforms.fuelSensor);
+  
+  // Use store values, fallback to props, then defaults
+  const position = config.position || propPosition || [3.1, 0.6, -5];
+  const rotation = config.rotation || propRotation || [0, 0, 0];
+  const scale = config.scale ?? propScale ?? 1;
+  const probeLength = config.probeLength ?? propProbeLength ?? 1.3;
 
   useEffect(() => {
     if (!scene || !truckGroup) return;
@@ -53,6 +63,8 @@ export const FuelSensor = ({
     // === FUEL SENSOR ASSEMBLY ===
     const tankGroup = new THREE.Group();
     tankGroup.position.set(...position);
+    tankGroup.rotation.set(...rotation);
+    tankGroup.scale.set(scale, scale, scale);
     truckGroup.add(tankGroup);
     tankGroupRef.current = tankGroup;
 
@@ -149,8 +161,8 @@ export const FuelSensor = ({
     const probeGroup = new THREE.Group();
     tankGroup.add(probeGroup);
 
-    // Probe tube - bright metallic WHITE
-    const probeTubeGeo = new THREE.CylinderGeometry(0.045, 0.045, 1.3, 20);
+    // Probe tube - bright metallic WHITE (use probeLength from config)
+    const probeTubeGeo = new THREE.CylinderGeometry(0.045, 0.045, probeLength, 20);
     const probeTube = new THREE.Mesh(
       probeTubeGeo,
       new THREE.MeshStandardMaterial({ 
@@ -234,6 +246,26 @@ export const FuelSensor = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, truckGroup]);
+  
+  // Update position/rotation/scale when config changes
+  useEffect(() => {
+    if (!tankGroupRef.current) return;
+    
+    tankGroupRef.current.position.set(...position);
+    tankGroupRef.current.rotation.set(...rotation);
+    tankGroupRef.current.scale.set(scale, scale, scale);
+  }, [position, rotation, scale]);
+  
+  // Update probe length when config changes
+  useEffect(() => {
+    if (!probeTubeRef.current) return;
+    
+    // Dispose old geometry
+    probeTubeRef.current.geometry.dispose();
+    
+    // Create new geometry with updated probe length
+    probeTubeRef.current.geometry = new THREE.CylinderGeometry(0.045, 0.045, probeLength, 20);
+  }, [probeLength]);
 
   return null; // This is a Three.js component, no DOM rendering
 };

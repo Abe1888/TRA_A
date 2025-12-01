@@ -49,3 +49,24 @@ export interface RoadTextureOptions {
   /** Dashed line width (default: 12) */
   dashedLineWidth?: number;
 }
+
+/**
+ * Info display data for marketing/content display
+ */
+export interface InfoDisplayData {
+  /** Badge text (e.g., "TRANSLINK SOLUTIONS") */
+  badge?: string;
+  /** Main heading text */
+  heading?: string;
+  /** Subheading text */
+  subheading?: string;
+  /** Main description text */
+  description?: string;
+  /** Secondary description text */
+  secondaryDescription?: string;
+  /** Stats to display at bottom */
+  stats?: Array<{
+    label: string;
+    value: string;
+  }>;
+}

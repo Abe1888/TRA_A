@@ -2,13 +2,14 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { createTelematicsTexture } from '../textures/TelematicsTexture';
 import type { TelematicsData } from '../textures/types';
+import { useTransformStore } from '../stores/transformStore';
 
 interface TelematicsDisplayProps {
   scene: THREE.Scene;
   truckGroup: THREE.Group;
   position?: [number, number, number];
   rotation?: [number, number, number];
-  size?: [number, number];
+  scale?: number;
   initialData?: TelematicsData;
   onMaterialCreated?: (material: THREE.MeshBasicMaterial) => void;
   onMeshCreated?: (mesh: THREE.Mesh) => void;
@@ -26,9 +27,9 @@ interface TelematicsDisplayProps {
  * 
  * @param scene - Three.js scene
  * @param truckGroup - Parent truck group to attach display to
- * @param position - Display position [x, y, z] (default: [-3.5, 1.5, 7])
- * @param rotation - Display rotation [x, y, z] (default: [0, -Math.PI/2, 0])
- * @param size - Display size [width, height] (default: [9, 5])
+ * @param position - Display position [x, y, z] (default: [-7.1, 0.5, -0.7])
+ * @param rotation - Display rotation [x, y, z] (default: [-0.349, 0, 0])
+ * @param scale - Display scale (default: 1)
  * @param initialData - Initial telematics data to display
  * @param onMaterialCreated - Callback with material reference for updates
  * 
@@ -48,9 +49,9 @@ interface TelematicsDisplayProps {
 export const TelematicsDisplay = ({
   scene,
   truckGroup,
-  position = [-7.6, 9.8, 5.3],
-  rotation = [1.5707963267948966, -1.5707963267948966, 0],
-  size = [7.5, 4],
+  position: propPosition,
+  rotation: propRotation,
+  scale: propScale,
   initialData = { speed: 85, fuelLevel: 0.65 },
   onMaterialCreated,
   onMeshCreated,
@@ -58,6 +59,19 @@ export const TelematicsDisplay = ({
 }: TelematicsDisplayProps) => {
   const displayGroupRef = useRef<THREE.Group | null>(null);
   const materialRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  const meshRef = useRef<THREE.Mesh | null>(null);
+  
+  // Get transforms from store
+  const config = useTransformStore((state) => state.transforms.telematicsDisplay);
+  
+  // Use store values, fallback to props, then defaults
+  const position = config.position || propPosition || [-7.1, 0.5, -0.7];
+  const rotation = config.rotation || propRotation || [-0.3490658503988659, 0, 0];
+  const scale = config.scale ?? propScale ?? 1;
+  
+  // Base size for telematics display (aspect ratio preserved)
+  const baseWidth = 6;
+  const baseHeight = 3;
 
   useEffect(() => {
     if (!scene || !truckGroup) return;
@@ -74,16 +88,19 @@ export const TelematicsDisplay = ({
       map: telematicsTex,
       transparent: true,
       opacity: 1.0,
-      side: THREE.DoubleSide
+      side: THREE.DoubleSide,
+      toneMapped: false // Ignore lighting, always full brightness
     });
     
     materialRef.current = telematicsMat;
     
     // Create display screen mesh
     const displayScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(size[0], size[1]),
+      new THREE.PlaneGeometry(baseWidth, baseHeight),
       telematicsMat
     );
+    
+    meshRef.current = displayScreen;
     
     // Add to group
     telematicsGroup.add(displayScreen);
@@ -93,6 +110,7 @@ export const TelematicsDisplay = ({
     // But display is attached to truck so it moves with the truck
     telematicsGroup.position.set(...position);
     telematicsGroup.rotation.set(...rotation);
+    telematicsGroup.scale.set(scale, scale, scale);
     
     // Add to truck group (moves with truck)
     truckGroup.add(telematicsGroup);
@@ -133,6 +151,15 @@ export const TelematicsDisplay = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, truckGroup]);
+  
+  // Update position/rotation/scale when config changes
+  useEffect(() => {
+    if (!displayGroupRef.current) return;
+    
+    displayGroupRef.current.position.set(...position);
+    displayGroupRef.current.rotation.set(...rotation);
+    displayGroupRef.current.scale.set(scale, scale, scale);
+  }, [position, rotation, scale]);
 
   return null; // This is a Three.js component, no DOM rendering
 };

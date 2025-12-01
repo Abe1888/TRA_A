@@ -98,11 +98,6 @@ export class TransformValidator {
       environment
     };
 
-    console.log(`📸 Captured snapshot for '${snapshot.name}'${environment ? ` (${environment})` : ''}:`);
-    console.log('   Position:', snapshot.position);
-    console.log('   Rotation:', snapshot.rotation);
-    console.log('   Scale:', snapshot.scale);
-
     return snapshot;
   }
 
@@ -226,12 +221,6 @@ export class TransformValidator {
 
     const isValid = positionMatch && rotationMatch && scaleMatch;
 
-    console.log(`✓ Validation for '${object.name || 'unnamed'}':`);
-    console.log(`   Position: ${positionMatch ? '✅' : '❌'}`);
-    console.log(`   Rotation: ${rotationMatch ? '✅' : '❌'}`);
-    console.log(`   Scale: ${scaleMatch ? '✅' : '❌'}`);
-    console.log(`   Overall: ${isValid ? '✅ VALID' : '❌ INVALID'}`);
-
     return isValid;
   }
 
@@ -246,9 +235,6 @@ export class TransformValidator {
     scene: THREE.Scene,
     filter?: (object: THREE.Object3D) => boolean
   ): void {
-    console.log('📊 Scene Transform Report:');
-    console.log('═'.repeat(80));
-
     const snapshots: TransformSnapshot[] = [];
 
     scene.traverse((object) => {
@@ -265,9 +251,6 @@ export class TransformValidator {
       const snapshot = this.captureSnapshot(object);
       snapshots.push(snapshot);
     });
-
-    console.log(`\n📋 Total objects logged: ${snapshots.length}`);
-    console.log('═'.repeat(80));
 
     return;
   }
@@ -326,7 +309,6 @@ export class TransformValidator {
    */
   setTolerance(tolerance: number): void {
     this.tolerance = tolerance;
-    console.log(`🔧 Tolerance set to: ${tolerance}`);
   }
 
   /**

@@ -44,7 +44,9 @@ export function createTelematicsTexture(data: TelematicsData): THREE.CanvasTextu
   const ctx = canvas.getContext('2d');
   
   if (!ctx) {
-    return new THREE.CanvasTexture(canvas);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
   }
 
   // Dark navy background with subtle gradient
@@ -190,7 +192,9 @@ export function createTelematicsTexture(data: TelematicsData): THREE.CanvasTextu
   // === TOP INFO BAR ===
   drawInfoBar(ctx, centerX, temperature, time);
 
-  return new THREE.CanvasTexture(canvas);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace; // Correct color rendering
+  return texture;
 }
 
 /**

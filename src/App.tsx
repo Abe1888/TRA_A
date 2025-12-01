@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Volume2, VolumeX, Radio, Zap, Cpu, BarChart3, Layers } from 'lucide-react';
+import { ChevronDown, Volume2, VolumeX, Radio, Zap, Cpu, BarChart3, Layers, Settings } from 'lucide-react';
 import * as THREE from 'three';
 import { FuelSensor } from './components/FuelSensor';
 import { TruckModel } from './components/TruckModel';
 import { TelematicsDisplay, updateTelematicsDisplay } from './components/TelematicsDisplay';
+import { InfoDisplay } from './components/InfoDisplay';
 import { ParticleSystem, animateParticles } from './components/ParticleSystem';
 import { AudioSystem } from './audio/AudioSystem';
+import ThreeDController from './components/3DComponentController';
 import { createRoadTexture } from './textures/RoadTexture';
 import { TypewriterText } from './components/TypewriterText';
 import { HUDProgress } from './components/HUDProgress';
 import objectTransforms from './config/objectTransforms.json';
+import { useTransformStore } from './stores/transformStore';
 import { waitForDocumentReady } from './utils/domHelpers';
 import { createSceneInitializer } from './utils/SceneInitializer';
 import { DiagnosticOverlay, useDebugMode, useFPS, type AssetMetric } from './components/DiagnosticOverlay';
@@ -35,6 +38,7 @@ export default function App() {
   const wheelsRef = useRef<THREE.Mesh[]>([]); // Wheel references for rotation
   
   const [isMuted, setIsMuted] = useState(true);
+  const [showSettings, setShowSettings] = useState(false);
   const [activePhase, setActivePhase] = useState(0);
   const [showIntroScreen, setShowIntroScreen] = useState(true);
   const [introFadingOut, setIntroFadingOut] = useState(false);
@@ -61,6 +65,7 @@ export default function App() {
   const truckModelRef = useRef<THREE.Group | null>(null);
   const fuelSensorGroupRef = useRef<THREE.Group | null>(null);
   const telematicsDisplayRef = useRef<THREE.Group | null>(null);
+  const infoDisplayRef = useRef<THREE.Group | null>(null);
   const logoPlaneRef = useRef<THREE.Mesh | null>(null);
 
   // SVG Path Refs for dynamic updates
@@ -85,6 +90,9 @@ export default function App() {
   
   // Material Ref for TelematicsDisplay
   const telematicsMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  
+  // Material Ref for InfoDisplay
+  const infoMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
   
   // Ref for ParticleSystem
   const particlesRef = useRef<THREE.Points | null>(null);
@@ -190,7 +198,39 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [scrollProgress, displayProgress]);
 
-
+  // Logo reactive updates from transformStore
+  const logoConfig = useTransformStore((state) => state.transforms.logo);
+  
+  useEffect(() => {
+    if (!logoPlaneRef.current) return;
+    
+    const logoPlane = logoPlaneRef.current;
+    
+    // Update position
+    logoPlane.position.set(
+      logoConfig.position[0],
+      logoConfig.position[1],
+      logoConfig.position[2]
+    );
+    
+    // Update rotation
+    logoPlane.rotation.set(
+      logoConfig.rotation[0],
+      logoConfig.rotation[1],
+      logoConfig.rotation[2]
+    );
+    
+    // Update scale (proportional)
+    logoPlane.scale.set(logoConfig.scale, logoConfig.scale, logoConfig.scale);
+    
+    // Apply forward/backward offset in local space
+    const forwardOffset = new THREE.Vector3(0, 0, logoConfig.offsetZ);
+    forwardOffset.applyQuaternion(logoPlane.quaternion);
+    logoPlane.position.add(forwardOffset);
+    
+    // Update visibility
+    logoPlane.visible = logoConfig.visible;
+  }, [logoConfig]);
 
   useEffect(() => {
     if (!mountRef.current) return;
@@ -637,6 +677,18 @@ export default function App() {
       camera.position.lerp(currentPos, 0.08);
       camera.lookAt(currentLook);
       
+      // === UPDATE INFO DISPLAY VISIBILITY (Phase 0 only, before 3% scroll) ===
+      if (infoDisplayRef.current) {
+        const shouldShow = currentPhase === 0 && t < 0.03;
+        infoDisplayRef.current.visible = shouldShow;
+        
+        // Smooth fade in/out
+        if (infoMatRef.current) {
+          const targetOpacity = shouldShow ? 1.0 : 0.0;
+          infoMatRef.current.opacity += (targetOpacity - infoMatRef.current.opacity) * 0.1;
+        }
+      }
+      
       // === UPDATE 3D CARD POSITION (Phase 1 only) ===
       if (currentPhase === 1 && tankGroupRef.current) {
         const tankPos = new THREE.Vector3();
@@ -816,39 +868,103 @@ export default function App() {
 
   return (
     <div className="app-container">
-      {/* Intro Screen - Loading Overlay */}
+      {/* Intro Screen - HUD Style Loading Overlay */}
       {showIntroScreen && (
         <div 
           className={`intro-screen ${introFadingOut ? 'fading-out' : 'visible'}`}
         >
+          {/* HUD Corner Brackets */}
+          <div className="hud-corner hud-corner-tl"></div>
+          <div className="hud-corner hud-corner-tr"></div>
+          <div className="hud-corner hud-corner-bl"></div>
+          <div className="hud-corner hud-corner-br"></div>
+          
           <div className="intro-content">
             {/* Header - Logo */}
             <div className="intro-header">
-              <img src="/optimized/logo.webp" alt="Translink" className="intro-logo" />
+              <img src="/optimized/loading-start-button.webp" alt="Translink" className="intro-logo" />
             </div>
             
-            {/* Center - Button */}
+            {/* Center - Loading/Button */}
             <div className="intro-center">
               {loadingProgress === 100 ? (
-                <button
-                  onClick={dismissIntroScreen}
-                  className="intro-enter-button"
-                >
-                  ENTER EXPERIENCE
-                </button>
+                <div className="intro-ready-container">
+                  <div className="hud-status-bar">
+                    <div className="hud-status-indicator"></div>
+                    <span className="hud-status-text">SYSTEM READY</span>
+                  </div>
+                  
+                  <button
+                    onClick={dismissIntroScreen}
+                    className="intro-enter-button"
+                  >
+                    <span className="button-text">ENTER EXPERIENCE</span>
+                    <div className="button-brackets">
+                      <span className="bracket-left">[</span>
+                      <span className="bracket-right">]</span>
+                    </div>
+                  </button>
+                  
+                  <div className="hud-instruction">
+                    <ChevronDown size={16} className="hud-instruction-icon" />
+                    <span>CLICK TO BEGIN</span>
+                  </div>
+                </div>
               ) : (
-                <div className="loading-indicator">
-                  <div className="loading-spinner" />
-                  <p className="loading-text">Loading 3D Experience...</p>
+                <div className="loading-container">
+                  <div className="hud-loading-frame">
+                    {/* Circular Progress Ring */}
+                    <svg className="hud-progress-ring" viewBox="0 0 120 120">
+                      <circle
+                        className="hud-progress-ring-bg"
+                        cx="60"
+                        cy="60"
+                        r="54"
+                      />
+                      <circle
+                        className="hud-progress-ring-fill"
+                        cx="60"
+                        cy="60"
+                        r="54"
+                        style={{
+                          strokeDasharray: `${2 * Math.PI * 54}`,
+                          strokeDashoffset: `${2 * Math.PI * 54 * (1 - loadingProgress / 100)}`
+                        }}
+                      />
+                    </svg>
+                    
+                    {/* Center Percentage */}
+                    <div className="hud-progress-center">
+                      <span className="hud-progress-value">{loadingProgress}</span>
+                      <span className="hud-progress-unit">%</span>
+                    </div>
+                  </div>
+                  
+                  <div className="hud-loading-text">
+                    <div className="hud-loading-label">INITIALIZING SYSTEMS</div>
+                    <div className="hud-loading-status">
+                      <span className="hud-loading-dots">
+                        <span className="dot"></span>
+                        <span className="dot"></span>
+                        <span className="dot"></span>
+                      </span>
+                      <span className="hud-loading-stage">Loading 3D Assets</span>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
             
-            {/* Footer - Fleet Telematics Text */}
+            {/* Footer - Fleet Telematics with HUD Line */}
             <div className="intro-footer">
+              <div className="hud-footer-line"></div>
               <p className="intro-subtitle">FLEET TELEMATICS</p>
+              <div className="hud-footer-line"></div>
             </div>
           </div>
+          
+          {/* Animated Scan Lines */}
+          <div className="hud-scanline"></div>
         </div>
       )}
 
@@ -897,9 +1013,22 @@ export default function App() {
             <span className="audio-button-text">AUDIO {isMuted ? 'OFF' : 'ON'}</span>
           </button>
 
-
+          <button 
+            onClick={() => setShowSettings(!showSettings)}
+            className="audio-button group"
+          >
+            <Settings className={`audio-button-icon ${showSettings ? 'active' : ''}`} size={16} />
+            <span className="audio-button-text">SETTINGS</span>
+          </button>
         </div>
       </div>
+
+      {/* 3D Component Controller Panel */}
+      {showSettings && (
+        <div className="fixed top-20 right-4 z-50 animate-slideIn">
+          <ThreeDController />
+        </div>
+      )}
 
       {/* Bottom Left Card - FUEL LEVEL SENSOR PRO */}
       <div className="bottom-card">
@@ -1214,7 +1343,7 @@ export default function App() {
               logoConfig.rotation[1],
               logoConfig.rotation[2]
             );
-            logoPlane.scale.set(logoConfig.scale[0], logoConfig.scale[1], 1);
+            logoPlane.scale.set(logoConfig.scale, logoConfig.scale, logoConfig.scale);
             
             // Apply forward/backward offset in local space
             const forwardOffset = new THREE.Vector3(0, 0, logoConfig.offsetZ);
@@ -1233,7 +1362,7 @@ export default function App() {
           truckGroup={truckRef.current}
           position={objectTransforms.telematicsDisplay.position as [number, number, number]}
           rotation={objectTransforms.telematicsDisplay.rotation as [number, number, number]}
-          size={objectTransforms.telematicsDisplay.size as [number, number]}
+          scale={objectTransforms.telematicsDisplay.scale}
           initialData={{ speed: 85, fuelLevel: 0.65 }}
           onMaterialCreated={(material) => {
             telematicsMatRef.current = material;
@@ -1243,6 +1372,35 @@ export default function App() {
           }}
         />
       )}
+
+      {/* InfoDisplay Component - 3D Canvas with HTML-styled texture */}
+      {/* HIDDEN - Using HTML intro section instead */}
+      {/* {sceneReady && sceneRef.current && (
+        <InfoDisplay
+          scene={sceneRef.current}
+          position={[-8, 3, -5]}
+          rotation={[0, 0, 0]}
+          scale={1}
+          initialData={{
+            badge: 'TRANSLINK SOLUTIONS',
+            heading: 'REAL-TIME',
+            subheading: 'FUEL MONITORING',
+            description: 'High-precision fuel level monitoring with ±1% static accuracy.',
+            secondaryDescription: 'Real-time tracking, theft detection, and seamless fleet integration for comprehensive fuel management.',
+            stats: [
+              { label: 'Accuracy', value: '±1%' },
+              { label: 'Resolution', value: '<0.5mm' },
+              { label: 'Rating', value: 'IP67' }
+            ]
+          }}
+          onMaterialCreated={(material) => {
+            infoMatRef.current = material;
+          }}
+          onGroupCreated={(group) => {
+            infoDisplayRef.current = group;
+          }}
+        />
+      )} */}
 
       {/* Particle System Component */}
       {sceneReady && sceneRef.current && (

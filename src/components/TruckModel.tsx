@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { sharedAssetLoader } from '../utils/sharedAssetLoader';
 import { loadAssetWithRetry } from '../utils/AssetLoader';
+import { useTransformStore } from '../stores/transformStore';
 
 interface TruckModelProps {
   scene: THREE.Scene;
@@ -43,9 +44,9 @@ export const TruckModel = ({
   scene,
   truckGroup,
   modelPath = '/model/compressed/Main_truck_updated_compressed.glb',
-  position = [1.1, -1.1, -5.3],
-  rotation = [0, Math.PI, 0],
-  scale = 1.50,
+  position: propPosition,
+  rotation: propRotation,
+  scale: propScale,
   lightGrayMaterial,
   edgeMaterial,
   onLoad,
@@ -57,6 +58,14 @@ export const TruckModel = ({
   const wheelsRef = useRef<THREE.Mesh[]>([]);
   const loadedRef = useRef(false); // Prevent double-loading in React Strict Mode
   const logoPlaneRef = useRef<THREE.Mesh | null>(null);
+  
+  // Get transforms from store
+  const config = useTransformStore((state) => state.transforms.truck);
+  
+  // Use store values, fallback to props, then defaults
+  const position = config.position || propPosition || [1.1, -1.1, -5.3];
+  const rotation = config.rotation || propRotation || [0, Math.PI, 0];
+  const scale = config.scale ?? propScale ?? 1.50;
 
   useEffect(() => {
     console.log('🔧 TruckModel useEffect triggered');
@@ -236,6 +245,15 @@ export const TruckModel = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, truckGroup, modelPath]);
+  
+  // Update position/rotation/scale when config changes
+  useEffect(() => {
+    if (!modelRef.current) return;
+    
+    modelRef.current.position.set(...position);
+    modelRef.current.rotation.set(...rotation);
+    modelRef.current.scale.set(scale, scale, scale);
+  }, [position, rotation, scale]);
 
   return null; // This is a Three.js component, no DOM rendering
 };

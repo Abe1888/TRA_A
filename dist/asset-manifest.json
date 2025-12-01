@@ -1,6 +1,6 @@
 {
-  "buildTime": "2025-12-01T11:36:04.452Z",
-  "buildId": "min2oy99omrs4151m2k",
+  "buildTime": "2025-12-01T16:24:38.663Z",
+  "buildId": "mind0b5n4479s03dsv3",
   "assets": [
     {
       "name": "Main_truck_updated_compressed.glb",
@@ -57,21 +57,21 @@
       "type": "asset"
     },
     {
-      "name": "react-vendor-CBJRkAhd.js",
-      "path": "assets/react-vendor-CBJRkAhd.js",
-      "size": 139199,
-      "gzipSize": 44923,
-      "checksum": "9be94d405f0af5c34d586307f18647d9df966c51c7f047621435eadf4f17fcfe",
-      "compressionRatio": 0.677,
+      "name": "react-vendor-CMsfFEZk.js",
+      "path": "assets/react-vendor-CMsfFEZk.js",
+      "size": 143431,
+      "gzipSize": 46485,
+      "checksum": "ebc17b754c5566ee097beeb4e083b55c11c3a3e94de7184b2eb42040a9cd1e71",
+      "compressionRatio": 0.676,
       "type": "js"
     },
     {
-      "name": "index-B1JY3jOM.js",
-      "path": "assets/index-B1JY3jOM.js",
-      "size": 64431,
-      "gzipSize": 18448,
-      "checksum": "a370153e862a5068414c7b665650c2f61a402f23a49ce30eaf48d92b396a9834",
-      "compressionRatio": 0.714,
+      "name": "index-B7WRvfuu.js",
+      "path": "assets/index-B7WRvfuu.js",
+      "size": 77438,
+      "gzipSize": 22056,
+      "checksum": "62bdbd3779e1c1c838442e03d28d8f6741d7a7c84e94ddde655734ae63a35b1b",
+      "compressionRatio": 0.715,
       "type": "js"
     },
     {
@@ -84,12 +84,12 @@
       "type": "js"
     },
     {
-      "name": "index-C2SsOLE0.css",
-      "path": "assets/index-C2SsOLE0.css",
-      "size": 35702,
-      "gzipSize": 7803,
-      "checksum": "663e342a2f599ac2a6fc4493f9be190e7cf0f361ca819b5f25e57ccef1e161f7",
-      "compressionRatio": 0.781,
+      "name": "index-ZWPx-OIr.css",
+      "path": "assets/index-ZWPx-OIr.css",
+      "size": 41403,
+      "gzipSize": 8759,
+      "checksum": "b0b26bf9ea6e4c0d4657f1898d48fe4c6b62653edbf545fd1eaa64eaa72b27ff",
+      "compressionRatio": 0.788,
       "type": "css"
     },
     {
@@ -156,28 +156,28 @@
       "type": "asset"
     },
     {
-      "name": "vendor-ChIAAe2R.js",
-      "path": "assets/vendor-ChIAAe2R.js",
-      "size": 3747,
-      "gzipSize": 1546,
-      "checksum": "3495c9b896fdaa755deb058d890f78bf1fe859883c9ed4c803bdd87e1ec5b089",
-      "compressionRatio": 0.587,
+      "name": "vendor-32EXvEZG.js",
+      "path": "assets/vendor-32EXvEZG.js",
+      "size": 4087,
+      "gzipSize": 1718,
+      "checksum": "a47a299f1af3e44fb21b9dc7b728c25cea99a69149d920b1019009f8d2c9c37d",
+      "compressionRatio": 0.58,
       "type": "js"
     },
     {
       "name": "index.html",
       "path": "index.html",
       "size": 861,
-      "gzipSize": 432,
-      "checksum": "bc233398e4aceadc4f3fb0e87b2eac8ad3aaa7d8caf30a075b2cb6ae111999a9",
-      "compressionRatio": 0.498,
+      "gzipSize": 434,
+      "checksum": "a4117303f1fc6a1285919e320ab9edb35a30032481fd251775b53ad1e0e02f02",
+      "compressionRatio": 0.496,
       "type": "html"
     }
   ],
   "summary": {
     "totalAssets": 19,
-    "totalSize": 5487627,
-    "totalGzipSize": 3778620,
+    "totalSize": 5510907,
+    "totalGzipSize": 3784920,
     "averageCompressionRatio": 0.358
   }
 }

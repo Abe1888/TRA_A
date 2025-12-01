@@ -80,18 +80,13 @@ export class AssetLoader {
     
     // Check cache
     if (this.loadedAssets.has(fullPath)) {
-      console.log(`📦 Using cached model: ${path}`);
       return Promise.resolve(this.loadedAssets.get(fullPath).clone());
     }
-    
-    console.log(`📥 Loading GLB: ${fullPath}`);
     
     return new Promise((resolve, reject) => {
       this.gltfLoader.load(
         fullPath,
         (gltf) => {
-          console.log(`✅ GLB loaded: ${path}`);
-          
           // Cache the model
           this.loadedAssets.set(fullPath, gltf.scene);
           
@@ -109,7 +104,7 @@ export class AssetLoader {
           }
         },
         (error) => {
-          console.error(`❌ Failed to load GLB: ${path}`, error);
+          console.error(`Failed to load GLB: ${path}`, error);
           reject(error);
         }
       );
@@ -127,18 +122,13 @@ export class AssetLoader {
     
     // Check cache
     if (this.loadedAssets.has(fullPath)) {
-      console.log(`🖼️ Using cached texture: ${path}`);
       return Promise.resolve(this.loadedAssets.get(fullPath));
     }
-    
-    console.log(`📥 Loading texture: ${fullPath}`);
     
     return new Promise((resolve, reject) => {
       this.textureLoader.load(
         fullPath,
         (texture) => {
-          console.log(`✅ Texture loaded: ${path}`);
-          
           // Cache the texture
           this.loadedAssets.set(fullPath, texture);
           
@@ -146,7 +136,7 @@ export class AssetLoader {
         },
         undefined,
         (error) => {
-          console.error(`❌ Failed to load texture: ${path}`, error);
+          console.error(`Failed to load texture: ${path}`, error);
           reject(error);
         }
       );
@@ -160,8 +150,6 @@ export class AssetLoader {
    * @returns Promise resolving when all assets are loaded
    */
   async preloadAssets(paths: string[]): Promise<void> {
-    console.log(`🔄 Preloading ${paths.length} assets...`);
-    
     const promises = paths.map(path => {
       if (path.endsWith('.glb') || path.endsWith('.gltf')) {
         return this.loadGLB(path);
@@ -172,9 +160,8 @@ export class AssetLoader {
     
     try {
       await Promise.all(promises);
-      console.log(`✅ All assets preloaded`);
     } catch (error) {
-      console.error(`❌ Preload failed:`, error);
+      console.error('Preload failed:', error);
       throw error;
     }
   }
@@ -200,8 +187,6 @@ export class AssetLoader {
    * Useful for memory management
    */
   clearCache(): void {
-    console.log(`🧹 Clearing asset cache (${this.loadedAssets.size} items)`);
-    
     // Dispose cached assets
     this.loadedAssets.forEach((asset, path) => {
       if (asset instanceof THREE.Texture) {
@@ -238,8 +223,6 @@ export class AssetLoader {
    * Dispose of all resources
    */
   dispose(): void {
-    console.log('🧹 Disposing AssetLoader');
-    
     this.clearCache();
     
     if (this.dracoLoader) {
@@ -293,17 +276,14 @@ export async function loadAssetWithRetry<T>(
   
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
-      console.log(`🔄 Loading ${assetName} (attempt ${attempt + 1}/${maxRetries})`);
       return await loadFn();
     } catch (error) {
       lastError = error as Error;
-      console.warn(`⚠️ Attempt ${attempt + 1} failed for ${assetName}:`, error);
       
       // Don't wait after the last attempt
       if (attempt < maxRetries - 1) {
         // Exponential backoff: 1s, 2s, 4s
         const waitTime = Math.pow(2, attempt) * 1000;
-        console.log(`   Retrying in ${waitTime}ms...`);
         await new Promise(resolve => setTimeout(resolve, waitTime));
       }
     }
@@ -394,8 +374,6 @@ export function createPlaceholderModel(
   group.add(cab);
   group.name = 'placeholder-truck';
   
-  console.log('📦 Created placeholder model');
-  
   return group;
 }
 
@@ -421,7 +399,6 @@ export async function loadGLBWithPlaceholder(
   // Create and add placeholder immediately
   const placeholder = createPlaceholderModel(1.5, 0x6c6c6c);
   scene.add(placeholder);
-  console.log('🔄 Loading model with placeholder...');
   
   // Start loading real model
   const modelPromise = loadAssetWithRetry(
@@ -444,11 +421,9 @@ export async function loadGLBWithPlaceholder(
       }
     });
     
-    console.log('✅ Real model loaded, placeholder removed');
     return realModel;
   }).catch((error) => {
     // Keep placeholder if loading fails
-    console.warn('⚠️ Model loading failed, keeping placeholder');
     throw error;
   });
   

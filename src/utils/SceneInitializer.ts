@@ -74,15 +74,12 @@ export class SceneInitializer {
    * @returns Promise that resolves when CSS is ready
    */
   async waitForCSS(): Promise<void> {
-    console.log('⏳ Waiting for CSS to load...');
-    
     await waitForDocumentReady();
     
     // Add extra frame delay to ensure layout is stable
     await waitForFrames(2);
     
     this.state.cssLoaded = true;
-    console.log('✅ CSS loaded and layout stable');
   }
 
   /**
@@ -93,11 +90,8 @@ export class SceneInitializer {
    */
   async initializeScene(): Promise<THREE.Scene> {
     if (!this.state.cssLoaded) {
-      console.warn('⚠️ CSS not loaded yet, waiting...');
       await this.waitForCSS();
     }
-
-    console.log('🎬 Initializing Three.js scene...');
     
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0f1419); // Brand dark background
@@ -106,7 +100,6 @@ export class SceneInitializer {
     scene.fog = new THREE.Fog(0x1d2635, 10, 50);
     
     this.state.sceneReady = true;
-    console.log('✅ Scene initialized');
     
     return scene;
   }
@@ -122,13 +115,6 @@ export class SceneInitializer {
     object: THREE.Object3D,
     transforms: ObjectTransform
   ): void {
-    if (this.config.logTransforms) {
-      console.log('🔄 Applying transforms to:', object.name || 'unnamed object');
-      console.log('   Position:', transforms.position);
-      console.log('   Rotation:', transforms.rotation);
-      console.log('   Scale:', transforms.scale);
-    }
-
     // Apply in correct order: position, rotation, scale
     object.position.set(...transforms.position);
     object.rotation.set(...transforms.rotation);
@@ -137,10 +123,6 @@ export class SceneInitializer {
       object.scale.set(transforms.scale, transforms.scale, transforms.scale);
     } else {
       object.scale.set(...transforms.scale);
-    }
-
-    if (this.config.logTransforms) {
-      console.log('✅ Transforms applied');
     }
   }
 
@@ -155,15 +137,12 @@ export class SceneInitializer {
     }
 
     try {
-      console.log('📥 Loading transforms from:', this.config.transformsPath);
-      
       const response = await fetch(this.config.transformsPath!);
       if (!response.ok) {
         throw new Error(`Failed to load transforms: ${response.statusText}`);
       }
       
       this.transforms = await response.json();
-      console.log('✅ Transforms loaded:', Object.keys(this.transforms!));
       
       return this.transforms;
     } catch (error) {

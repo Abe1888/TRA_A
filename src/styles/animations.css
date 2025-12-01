@@ -303,3 +303,19 @@
     box-shadow: 0 0 0 10px rgba(190, 32, 46, 0);
   }
 }
+
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slideIn {
+  animation: slideIn 0.3s ease-out forwards;
+}
